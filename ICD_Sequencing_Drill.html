@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICD Sequencing Drill</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1722;color:#e8eef5;line-height:1.5;padding:16px;max-width:700px;margin:0 auto;min-height:100vh;}
+.header{text-align:center;padding:8px 0 12px;}
+.header h1{font-size:1.3rem;color:#5aa9f0;}
+.header p{font-size:.77rem;color:#8aa0b5;margin-top:4px;}
+.bar-wrap{background:#1c2838;border-radius:20px;height:10px;overflow:hidden;margin:14px 0 8px;}
+.bar{height:100%;background:linear-gradient(90deg,#3d7bd6,#5aa9f0);width:0%;transition:width .3s;}
+.stats{display:flex;justify-content:space-between;font-size:.78rem;color:#8aa0b5;margin-bottom:12px;}
+.stats b{color:#e8eef5;}.stats .correct{color:#43c478;}.stats .wrong{color:#e8645a;}
+.qnum{font-size:.72rem;color:#5aa9f0;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;}
+.chart{background:#101b27;border:1px solid #2a3a4f;border-left:4px solid #5aa9f0;border-radius:10px;padding:14px 16px;margin-bottom:14px;font-family:'Courier New',monospace;font-size:.83rem;color:#cfe0f0;white-space:pre-wrap;line-height:1.6;}
+.ask{font-size:.9rem;color:#eef4fa;margin-bottom:12px;font-weight:600;}
+.ask small{display:block;color:#7fa8cf;font-weight:400;font-size:.76rem;margin-top:3px;}
+.opt{display:block;width:100%;text-align:left;background:#1b2738;color:#dbe6f2;border:1.5px solid #2a3a4f;border-radius:12px;padding:12px 14px;margin-bottom:9px;font-size:.85rem;font-family:'Courier New',monospace;cursor:pointer;transition:.12s;}
+.opt:active{transform:scale(.99);}
+.opt.correct{background:#173d2a;border-color:#43c478;color:#a8e9c4;}
+.opt.wrong{background:#3d1c1c;border-color:#e8645a;color:#f0b0ab;}
+.opt.dim{opacity:.5;}.opt:disabled{cursor:default;}
+.rationale{background:#12243a;border-left:3px solid #5aa9f0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:.85rem;color:#bcd0e4;display:none;}
+.rationale.show{display:block;animation:fade .25s;}
+.rationale b{color:#5aa9f0;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;}}
+.nav{display:flex;gap:10px;margin-top:4px;}
+.btn{flex:1;padding:14px;border-radius:12px;border:none;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-prev{background:#1c2838;color:#8aa0b5;}.btn-next{background:linear-gradient(90deg,#3d7bd6,#5aa9f0);color:#fff;}
+.btn:active{transform:scale(.98);}.btn:disabled{opacity:.4;}
+.card{background:#16202d;border:1px solid #243349;border-radius:16px;padding:18px;margin-bottom:14px;}
+.toggle-mode{font-size:.72rem;color:#5aa9f0;background:none;border:none;cursor:pointer;text-decoration:underline;margin-top:8px;}
+.jump{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px;justify-content:center;}
+.jbox{width:26px;height:26px;border-radius:6px;font-size:.66rem;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#1c2838;color:#8aa0b5;border:1px solid #2a3a4f;}
+.jbox.answered{background:#244a36;color:#a8e9c4;border-color:#43c478;}
+.jbox.current{outline:2px solid #5aa9f0;}
+.result{text-align:center;padding:24px 12px;}
+.result h2{font-size:1.5rem;color:#5aa9f0;margin-bottom:10px;}
+.score-big{font-size:3.2rem;font-weight:800;margin:12px 0;}
+.score-big.good{color:#43c478;}.score-big.mid{color:#e8b04a;}.score-big.low{color:#e8645a;}
+.result p{color:#8aa0b5;margin-bottom:18px;}
+.review-item{text-align:left;background:#16202d;border:1px solid #243349;border-radius:10px;padding:12px;margin-bottom:8px;font-size:.83rem;}
+.review-item .rq{color:#9fb4c9;margin-bottom:4px;font-family:'Courier New',monospace;font-size:.75rem;}
+.review-item .ra{color:#e8645a;font-family:'Courier New',monospace;}.review-item .rc{color:#43c478;font-family:'Courier New',monospace;}
+.tip{background:#1a2436;border:1px solid #2a3a4f;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.8rem;color:#a9c2da;}
+.tip b{color:#5aa9f0;}
+</style></head><body>
+<div class="header"><h1>🔢 ICD Sequencing Drill</h1><p>Put the Diagnoses in the Correct Order</p></div>
+<div id="quiz">
+<div class="tip"><b>The 3 rules:</b> 1) Main reason for the visit is coded FIRST. 2) Then each condition that was addressed/managed. 3) Resolved/historical conditions → Z-codes, sequenced last. Combination codes (DM+CKD, DM+ulcer, HTN+CKD) replace separate codes.</div>
+<div class="bar-wrap"><div class="bar" id="bar"></div></div>
+<div class="stats"><span>Case <b id="cur">1</b> / <b id="total">15</b></span><span>✅ <b class="correct" id="nCorrect">0</b> ❌ <b class="wrong" id="nWrong">0</b></span></div>
+<div class="card" id="card"></div>
+<div class="nav"><button class="btn btn-prev" id="prev" onclick="go(-1)">← Prev</button><button class="btn btn-next" id="next" onclick="go(1)">Next →</button></div>
+<div style="text-align:center"><button class="toggle-mode" id="modeBtn" onclick="toggleMode()">Switch to Exam Mode (hide answers)</button><span style="color:#3a4a5f"> | </span><button class="toggle-mode" onclick="finishNow()">Finish & Score</button></div>
+<div class="jump" id="jump"></div>
+</div>
+<div id="resultScreen" style="display:none"></div>
+<script>
+const CASES = [
+{chart:"ESTABLISHED visit. A/P:\n1. Type 2 diabetes with diabetic CKD \u2014 adjust meds\n2. Hypertension \u2014 continue lisinopril\n3. CKD stage 3 \u2014 monitor\n4. Long-term insulin use",o:["I10, E11.22, N18.3, Z79.4", "E11.22, I12.9, N18.3, Z79.4", "N18.3, E11.22, I10, Z79.4", "E11.9, I10, N18.3"],a:1,r:"DM with CKD uses combination code E11.22 first (main condition driving the visit). HTN + CKD together = I12.9 (hypertensive CKD \u2014 they're causally linked, so combined). Then N18.3 (CKD stage). Z79.4 (long-term insulin) last. Do NOT code I10 separately when HTN+CKD coexist \u2014 use I12.9."},
+{chart:"NEW patient establishing care. Main concern: knee pain. A/P:\n1. New bilateral knee osteoarthritis \u2014 start naproxen (chief concern)\n2. Hypertension, stable \u2014 continue meds\n3. Type 2 diabetes, stable \u2014 A1c ordered\n4. History of prostate cancer, treatment completed 2016\n5. Flu shot given",o:["I10, E11.9, M17.0, Z85.46, Z23", "M17.0, I10, E11.9, Z85.46, Z23", "M17.0, I10, E11.9, Z23, Z85.46", "Z00.00, M17.0, I10, E11.9"],a:1,r:"Chief concern = knee OA \u2192 M17.0 first (bilateral primary knee OA). Then active managed conditions: I10 (HTN), E11.9 (DM2). Resolved cancer = history Z-code Z85.46. Immunization = Z23. Active problems before Z-codes; among Z-codes, history/status typically sequenced by relevance."},
+{chart:"ED visit. Chief complaint: chest pain. A/P:\n1. Chest pain, rule out MI (workup done, not confirmed)\n2. Hypertension\n3. Hyperlipidemia",o:["I21.3, I10, E78.5", "R07.9, I10, E78.5", "I10, R07.9, E78.5", "R07.9, E78.5, I10"],a:1,r:"Chest pain is the reason for the ED visit and MI is only ruled out (not confirmed) \u2192 R07.9 first (symptom). Then the chronic conditions addressed: I10, E78.5. Never code I21.3 for a suspected/ruled-out MI in the ED."},
+{chart:"ESTABLISHED visit. A/P:\n1. Type 2 diabetes with foot ulcer of right heel \u2014 wound care, antibiotic\n2. The ulcer (non-pressure, right heel, unspecified severity)\n3. Hypertension, stable",o:["I10, E11.621, L97.419", "E11.621, L97.419, I10", "L97.419, E11.621, I10", "E11.9, L97.419, I10"],a:1,r:"Diabetic foot ulcer = combination coding: E11.621 (DM with foot ulcer) FIRST, then the ulcer site/severity code L97.419 (right heel/midfoot, unspecified severity) \u2014 the guideline instructs 'code first the DM, then the ulcer.' HTN (I10) last."},
+{chart:"ESTABLISHED visit. Reason: diabetes follow-up, worsening. A/P:\n1. Type 2 diabetes with hyperglycemia \u2014 adjust insulin (main reason)\n2. Hyperlipidemia, stable \u2014 continue statin\n3. Long-term insulin use",o:["E78.5, E11.65, Z79.4", "E11.65, E78.5, Z79.4", "E11.9, E78.5, Z79.4", "Z79.4, E11.65, E78.5"],a:1,r:"Main reason = uncontrolled diabetes \u2192 E11.65 (DM2 with hyperglycemia) first. Then HLD (E78.5). Long-term insulin status Z79.4 last. Use E11.65 (not E11.9) because hyperglycemia is documented."},
+{chart:"ESTABLISHED visit. A/P:\n1. Asthma, stable \u2014 refill inhaler\n2. Hypothyroidism, stable \u2014 TSH ordered\n(Both addressed equally; asthma listed as first concern)",o:["E03.9, J45.909", "J45.909, E03.9", "J45.901, E03.9", "J45.909, E03.8"],a:1,r:"When two stable chronic conditions are both addressed, sequence the one that is the primary reason/first-listed concern \u2192 asthma J45.909 (uncomplicated) first, then hypothyroidism E03.9. Order can follow documentation when equally weighted."},
+{chart:"ED visit. Chief complaint: fever in 6-month-old. A/P:\n1. Fever \u2014 sepsis workup (sepsis ruled out, not confirmed)\n2. Poor feeding\n3. Lethargy",o:["A41.9, R63.30, R53.83", "R50.9, R63.30, R53.83", "R50.9, R63.3, R53.83", "R50.9, R53.83, R63.30"],a:1,r:"Fever is the presenting symptom driving the ED visit; sepsis only ruled out \u2192 R50.9 first. Then other symptoms addressed: R63.30 (feeding difficulties, unspecified \u2014 NOT R63.3 which is a non-billable header), R53.83 (fatigue/lethargy)."},
+{chart:"ESTABLISHED visit. A/P:\n1. Hypertension with CKD stage 3 (hypertensive CKD)\n2. CKD stage 3\n3. Type 2 diabetes, stable (no kidney involvement documented as diabetic)",o:["I10, N18.3, E11.9", "I12.9, N18.3, E11.9", "I12.9, E11.9, N18.3", "N18.3, I12.9, E11.9"],a:1,r:"HTN + CKD are assumed causally linked \u2192 I12.9 (hypertensive CKD) FIRST, then N18.3 to specify CKD stage (guideline: use additional code for stage). Then DM2 (E11.9). The I12.9 + N18.3 pairing with correct order is key."},
+{chart:"NEW patient. Chief concern: annual wellness, but new problem found. A/P:\n1. Encounter for routine adult health exam (came for physical)\n2. Newly found hypertension \u2014 start medication (problem addressed)",o:["I10, Z00.00", "Z00.00, I10", "Z00.01, I10", "I10, Z00.01"],a:2,r:"For a preventive exam WHERE an abnormal finding is discovered, sequence the exam code first but use Z00.01 (general adult medical exam WITH abnormal findings) \u2014 not Z00.00 (without). Then the abnormal finding I10. The 'with abnormal findings' distinction is heavily tested."},
+{chart:"ESTABLISHED visit. A/P:\n1. Acute exacerbation of COPD \u2014 steroids, antibiotic (main reason)\n2. Hypertension, stable\n3. Long-term oxygen use",o:["J44.9, I10, Z99.81", "J44.1, I10, Z99.81", "J44.0, I10, Z99.81", "I10, J44.1, Z99.81"],a:1,r:"COPD WITH acute exacerbation = J44.1 (not J44.9 unspecified, not J44.0 which is COPD with acute lower respiratory infection). Main reason first \u2192 J44.1, then HTN (I10), then long-term O2 status Z99.81."},
+{chart:"ED visit. Chief complaint: severe flank pain. A/P:\n1. Renal colic due to ureteral calculus (stone confirmed on CT)\n2. Hematuria (associated)\n3. Nausea/vomiting",o:["N23, N20.1, R31.9", "N20.1, R31.9, R11.2", "N20.1, N23, R31.9", "R31.9, N20.1, R11.2"],a:1,r:"The confirmed ureteral stone is the definitive diagnosis and reason for the visit \u2192 N20.1 (ureteral calculus) first. Then associated hematuria R31.9 and nausea/vomiting R11.2. When a definitive diagnosis is confirmed, code IT (not the symptom N23 'renal colic unspecified')."},
+{chart:"ESTABLISHED visit. A/P:\n1. Major depressive disorder, recurrent, moderate \u2014 adjust medication (main reason)\n2. Generalized anxiety disorder \u2014 continue treatment\n3. Insomnia related to the above",o:["F41.1, F33.1, G47.00", "F33.1, F41.1, G47.00", "F32.9, F41.1, G47.00", "F33.1, G47.00, F41.1"],a:1,r:"Main reason = recurrent moderate depression \u2192 F33.1 first (recurrent, moderate). Then anxiety F41.1, then insomnia G47.00. Note F33.- (recurrent) vs F32.- (single episode) \u2014 'recurrent' is documented."},
+{chart:"ED visit. Chief complaint: shortness of breath. A/P:\n1. Acute exacerbation of congestive heart failure \u2014 main reason, admitted\n2. Chronic systolic heart failure\n3. Hypertension, stable",o:["I50.9, I50.22, I10", "I50.22, I10, I50.9", "I50.9, I10", "I50.22, I10"],a:3,r:"Use the most specific single CHF code: I50.22 (chronic systolic CHF \u2014 note acute-on-chronic would be I50.23 if both). Here 'acute exacerbation of chronic systolic' \u2192 I50.23 ideally; but among options, I50.22 (chronic systolic) + I10. Do NOT also code I50.9 (unspecified) alongside a specific I50 code \u2014 that's duplicative. Answer: I50.22, I10."},
+{chart:"ESTABLISHED visit. A/P:\n1. Type 2 diabetes with diabetic polyneuropathy \u2014 main managed problem\n2. The neuropathy\n3. Hyperlipidemia, stable",o:["G62.9, E11.42, E78.5", "E11.42, G62.9, E78.5", "E11.9, G62.9, E78.5", "E11.42, E78.5, G62.9"],a:1,r:"Diabetic neuropathy = combination code E11.42 (DM2 with diabetic polyneuropathy) FIRST, then may add G62.9 if further specifying, then HLD. The DM combination code leads."},
+{chart:"ED visit. Chief complaint: laceration + injury eval. A/P:\n1. Laceration of right forearm without foreign body (repaired)\n2. Encounter is initial\n3. Patient also has controlled HTN (addressed briefly)",o:["I10, S51.811A", "S51.811A, I10", "S51.811D, I10", "S51.811A, I10, no 7th char"],a:1,r:"The injury being treated (laceration, reason for visit) \u2192 S51.811A first (7th character A = initial encounter). Then the incidental chronic condition I10. Injury/reason-for-visit before chronic background conditions."},
+];
+let idx=0, answers=new Array(CASES.length).fill(null), instantMode=true;
+const SAVE_KEY="icd_sequencing_progress";
+function saveP(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({answers,idx,instantMode}));}catch(e){}}
+function loadP(){try{const r=localStorage.getItem(SAVE_KEY);if(!r)return false;const d=JSON.parse(r);if(d&&Array.isArray(d.answers)&&d.answers.length===CASES.length){answers=d.answers;idx=d.idx||0;instantMode=d.instantMode!==false;return d;}}catch(e){}return false;}
+function clearP(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function buildJump(){const j=document.getElementById('jump');j.innerHTML="";CASES.forEach((q,k)=>{const b=document.createElement('div');b.className="jbox"+(answers[k]!==null?" answered":"")+(k===idx?" current":"");b.textContent=k+1;b.onclick=()=>{idx=k;saveP();render();};j.appendChild(b);});}
+function stats(){let c=0,w=0;answers.forEach((a,i)=>{if(a!==null){if(a===CASES[i].a)c++;else w++;}});document.getElementById('nCorrect').textContent=instantMode?c:"-";document.getElementById('nWrong').textContent=instantMode?w:"-";}
+function render(){const Q=CASES[idx];document.getElementById('cur').textContent=idx+1;document.getElementById('total').textContent=CASES.length;document.getElementById('bar').style.width=((idx+1)/CASES.length*100)+"%";const chosen=answers[idx];let html=`<div class="qnum">Case ${idx+1}</div><div class="chart">${Q.chart}</div><div class="ask">Select the correctly SEQUENCED ICD-10-CM code set:<small>Order matters — first-listed diagnosis is the reason for the visit.</small></div>`;Q.o.forEach((opt,oi)=>{let cls="opt";if(chosen!==null&&instantMode){if(oi===Q.a)cls+=" correct";else if(oi===chosen)cls+=" wrong";else cls+=" dim";}html+=`<button class="${cls}" style="${chosen===oi&&!instantMode?'border-color:#5aa9f0;background:#23344a':''}" ${chosen!==null&&instantMode?"disabled":""} onclick="choose(${oi})">${String.fromCharCode(65+oi)}. ${opt}</button>`;});if(instantMode){html+=`<div class="rationale${chosen!==null?" show":""}"><b>${chosen!==null?(chosen===Q.a?"✅ Correct! ":"❌ Not quite. ")+"Answer: "+String.fromCharCode(65+Q.a)+". ":""}</b>${Q.r}</div>`;}document.getElementById('card').innerHTML=html;document.getElementById('prev').disabled=(idx===0);document.getElementById('next').textContent=(idx===CASES.length-1)?"Finish ✓":"Next →";stats();buildJump();}
+function choose(oi){if(answers[idx]!==null&&instantMode)return;answers[idx]=oi;saveP();render();}
+function go(d){if(d===1&&idx===CASES.length-1){finishNow();return;}idx+=d;saveP();render();}
+function toggleMode(){instantMode=!instantMode;document.getElementById('modeBtn').textContent=instantMode?"Switch to Exam Mode (hide answers)":"Switch to Instant-Feedback Mode";saveP();render();}
+function finishNow(){clearP();showResults();}
+function showResults(){document.getElementById('quiz').style.display="none";const rs=document.getElementById('resultScreen');rs.style.display="block";let c=0,w=0,un=0;const wrong=[];CASES.forEach((Q,i)=>{if(answers[i]===null)un++;else if(answers[i]===Q.a)c++;else{w++;wrong.push({i,Q});}});const pct=Math.round(c/CASES.length*100);const cls=pct>=70?"good":pct>=55?"mid":"low";let html=`<div class="result"><h2>Results</h2><div class="score-big ${cls}">${pct}%</div><p>${c} correct • ${w} wrong • ${un} unanswered</p><button class="btn btn-next" style="max-width:240px;margin:0 auto 22px" onclick="restart()">↻ Restart</button>`;if(wrong.length){html+=`<h2 style="font-size:1.05rem;margin:10px 0 10px">Review Your Misses</h2>`;wrong.forEach(({Q,i})=>{const fl=Q.chart.split("\n")[0];html+=`<div class="review-item"><div class="rq">${fl}</div><div class="ra">You: ${answers[i]!==null?Q.o[answers[i]]:'(blank)'}</div><div class="rc">Correct: ${Q.o[Q.a]}</div><div style="color:#9fb4c9;font-size:.79rem;margin-top:5px;font-family:inherit">${Q.r}</div></div>`;});}else{html+=`<p style="color:#43c478;font-size:1.1rem">🎉 Perfect! Sequencing mastered!</p>`;}html+=`</div>`;rs.innerHTML=html;window.scrollTo(0,0);}
+function restart(){clearP();answers=new Array(CASES.length).fill(null);idx=0;instantMode=true;document.getElementById('modeBtn').textContent="Switch to Exam Mode (hide answers)";document.getElementById('resultScreen').style.display="none";document.getElementById('quiz').style.display="block";render();}
+const saved=loadP();render();
+if(saved){const ac=answers.filter(a=>a!==null).length;if(ac>0){const b=document.createElement('div');b.style.cssText="background:#173d2a;border:1px solid #43c478;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:.84rem;color:#a8e9c4;text-align:center";b.innerHTML=`✅ Welcome back! Resumed at Case ${idx+1} — answered ${ac}/${CASES.length}. <button onclick="if(confirm('Start over?')){restart();this.parentElement.remove();}" style="background:none;border:none;color:#5aa9f0;text-decoration:underline;cursor:pointer;font-size:.84rem">Start over</button>`;const qd=document.getElementById('quiz');qd.insertBefore(b,qd.firstChild);}}
+</script></body></html>
